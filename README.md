@@ -6,12 +6,14 @@ The project is designed to test how a client-server application behaves under co
 
 ## View a saved experiment
 
-Open [the results dashboard](dashboard/index.html) in your browser. On GitHub, open that file, click **Download raw file**, and double-click the downloaded HTML. The page works offline. It opens with a labeled dry run from Chidera's experiment runner. The HTTP requests in the example are real, and the fault was simulated.
+Open [the results dashboard](dashboard/index.html) in your browser. On GitHub, open that file, click **Download raw file**, and double-click the downloaded HTML. It opens offline with a live Docker run recorded by the team's [integrated backend](https://github.com/DuBaem/FaultLab/tree/0ee0b1462dc8a974bf5535638335d2393e01391b). Choose **View example replay comparison** to see how the same workload behaved on replay.
 
-* **Open run folder** reads one folder from `results/experiments/<run-id>/`. It needs `summary.json` and `observations.json`. If available, it uses `events.jsonl` for the fault windows, `scenario.json` for the settings, and `replay_metadata.json` for the original run ID. Select the folder for a single run.
+* **Open run folder** reads one folder from `results/experiments/<run-id>/`. The viewer reads `summary.json` and `observations.json`. If the controller failed before saving observations, you can still inspect its errors. If available, it uses `events.jsonl` for the fault windows, `scenario.json` for the settings, and `replay_metadata.json` for the original run ID. Expand **Controller timing details** to see when the controller dispatched each fault and how long application and cleanup took.
 * **Open comparison JSON** displays a saved comparison from `recording/comparator.py` or an aggregate report from `recording/aggregate_results.py`. The dashboard displays the recorder's agreement and coverage values directly.
 
-The example was generated with `recording/experiment_runner.py` at commit [aee3ae3](https://github.com/DuBaem/FaultLab/tree/aee3ae32008ca9dc4ff9358562e6d99319332b8f). Codex helped build the viewer and check it against the runner's output on November 27, 2026.
+For a fresh experiment, use the [team's backend branch](https://github.com/DuBaem/FaultLab/tree/chidera-reliability-integration) to record the run. Open the downloaded dashboard and select the run folder from that checkout. The example and its replay comparison are included in the HTML for teammates who want to try the viewer without running Docker.
+
+The November 28 example uses `scenarios/valid-latency.json` from `chidera-reliability-integration`. The original recorded 29 requests and the replay recorded 30. The comparator paired 29 by ID. All 29 pairs succeeded, and the controller verified cleanup after each run. Codex helped build the viewer and test the saved outputs on November 27–28, 2026.
 
 ## Intended Workflow
 

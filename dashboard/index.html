@@ -73,9 +73,9 @@ function eventsFrom(text) {
 function validateRun(bundle) {
   const summary = bundle["summary.json"], obs = bundle["observations.json"];
   if (!validId(summary?.run_id) || !validId(summary?.scenario_id) || !Array.isArray(summary.actions))
-    throw Error("Choose one runner output folder containing summary.json.");
+    throw Error("Open the folder for one experiment. It needs a summary.json with the run ID, scenario ID, and list of actions.");
   const readingsMissing = obs === undefined && summary.status === "failed";
-  if (!readingsMissing && !Array.isArray(obs?.observations)) throw Error("This folder has no saved request observations.");
+  if (!readingsMissing && !Array.isArray(obs?.observations)) throw Error("Look for observations.json in the run folder. It should contain the list of HTTP requests.");
   if (!readingsMissing && obs.run_id !== summary.run_id) throw Error("The observations and summary belong to different runs.");
   const observations = readingsMissing ? [] : obs.observations;
   if (observations.some(r => !r || !validId(r.request_id) || typeof r.success !== "boolean"))
@@ -139,7 +139,7 @@ function timeline(parent, run) {
   }
   const legend=node("p",null,"legend");
   legend.append(node("b","● Success"),"　",node("b","× Failure","failure"));
-  if(windows.length)legend.append("　",node("b",run.summary.dry_run?"▧ Simulated window":"▧ Confirmed fault window","window"));
+  if(windows.length)legend.append("　",node("b",run.summary.dry_run?"▧ Simulated fault interval":"▧ Fault active until cleanup started","window"));
   panel.append(svg,legend);
   if (ends.size) panel.append(node("p","Some fault events have no recorded cleanup start. Only complete windows are shaded.","sub"));
   return panel;
@@ -153,7 +153,7 @@ function showRun(bundle,example=false) {
   const latencies=rows.filter(row=>row.success && Number.isFinite(row.latency_ms));
   const count = n => run.readingsMissing ? "—" : fmt(n);
   cards(area,[["Requests recorded",count(rows.length)],["Successful",count(successes)],["Failed",count(rows.length-successes)],
-    ["Mean successful response",unit(latencies.length?latencies.reduce((a,r)=>a+r.latency_ms,0)/latencies.length:null," ms",2)]]);
+    ["Average response time for successful requests",unit(latencies.length?latencies.reduce((a,r)=>a+r.latency_ms,0)/latencies.length:null," ms",2)]]);
   let plot=timeline(area,run);
   if (example) {
     const compareButton=node("button","View example replay comparison");
@@ -164,7 +164,7 @@ function showRun(bundle,example=false) {
   if (!s.actions.length) actions.append(node("p","The controller recorded no completed actions.","sub"));
   else {
     const settings=new Map((run.scenario?.actions || []).map(a=>[a.id,a.parameters]));
-    table(actions,["Action","Configured","Planned start","Observed start","Start drift","Cleanup"],s.actions.map(a=>[
+    table(actions,["Action","Fault settings","Planned start","Actual start","Difference from plan","Cleanup"],s.actions.map(a=>[
       a.action_id,settings.has(a.action_id)?Object.entries(settings.get(a.action_id)).map(([k,v])=>k+"="+v).join(", "):a.fault_type,
       unit(a.planned_start_seconds," s",3),unit(a.observed_start_seconds," s",3),unit(a.start_drift_seconds," s",3),
       s.dry_run?"Simulated":a.cleanup_verified===true?"Verified":a.cleanup_verified===false?"Failed":"Unknown"]));
@@ -200,17 +200,17 @@ function showRun(bundle,example=false) {
     list.replaceChildren();
     if(run.readingsMissing){
       filter.disabled=true;
-      list.append(node("p","The controller failed before a request observation file was saved.","sub"));
+      list.append(node("p","This run failed. The folder contains the controller summary, but no saved HTTP requests.","sub"));
       return;
     }
     const visible=filter.selectedIndex?rows.filter(r=>!r.success):rows;
-    if(!visible.length){list.append(node("p","No requests match this view.","sub"));return;}
+    if(!visible.length){list.append(node("p",rows.length?"Every recorded request succeeded.":"This run recorded no HTTP requests.","sub"));return;}
     table(list,["Request","Finished (UTC)","Outcome","HTTP status","Response time","Error"],visible.map(r=>[
       r.request_id,r.finished_at_utc??"—",r.success?"Success":r.timed_out===true?"Timeout":"Failed",r.http_status??"—",unit(r.latency_ms," ms",2),r.error || "—"]));
   }
   filter.onchange=renderRows;renderRows();
-  const mode=s.dry_run===true?"Dry run":s.dry_run===false?"Live run":"Recorded run";
-  finish("Run overview",(example?"Example · ":"")+mode+" · "+s.scenario_id+" · Controller "+s.status+" · "+s.run_id,area);
+  const mode=s.dry_run===true?"Dry run (simulated faults)":s.dry_run===false?"Recorded in Docker":"Saved run";
+  finish(example?"Example run":"Run overview",mode+" · "+s.scenario_id+" · Controller "+s.status+" · "+s.run_id,area);
   redrawTimeline=()=>{
     const replacement=timeline(document.createDocumentFragment(),run);
     plot.replaceWith(replacement);plot=replacement;
@@ -224,17 +224,17 @@ function showReport(doc) {
     const sectionEl=section(area,"Original and replay trials");
     table(sectionEl,["Original run","Replay run","Requests compared","Agreement","Coverage","Fault latency difference"],doc.trials.map(t=>[
       t.original_run_id,t.replay_run_id,fmt(t.compared_requests),unit(t.outcome_match_rate,"%",2),unit(t.request_coverage_pct,"%",2),unit(t.during_fault_median_difference_pct,"%",2)]));
-    finish("Reproducibility report","Aggregate results saved by the recorder.",area);
+    finish("Reproducibility report","Each row compares one original run with its replay.",area);
   }else if(validId(doc?.original_run_id) && validId(doc?.replay_run_id) && doc.outcome_comparison){
     const o=doc.outcome_comparison;
-    cards(area,[["Original requests",fmt(o.original_requests)],["Replay requests",fmt(o.replay_requests)],["Matched by ID",fmt(o.compared_requests)],["Outcome agreement",unit(o.outcome_match_rate,"%",2)]]);
+    cards(area,[["Original requests",fmt(o.original_requests)],["Replay requests",fmt(o.replay_requests)],["Matched by ID",fmt(o.compared_requests)],["Same outcome among matches",unit(o.outcome_match_rate,"%",2)]]);
     const sectionEl=section(area,"Original and replay");
     table(sectionEl,["Measurement","Original","Replay"],[
       ["Run ID",doc.original_run_id,doc.replay_run_id],["Failed requests",fmt(o.original_failures),fmt(o.replay_failures)],
-      ["Start drift",unit(doc.timing_comparison?.original_start_drift_seconds," s",3),unit(doc.timing_comparison?.replay_start_drift_seconds," s",3)],
+      ["Actual start minus planned start",unit(doc.timing_comparison?.original_start_drift_seconds," s",3),unit(doc.timing_comparison?.replay_start_drift_seconds," s",3)],
       ...["before","during","after"].map(phase=>["Median response time · "+phase,unit(doc.original_phases?.[phase]?.median_latency_ms," ms",2),unit(doc.replay_phases?.[phase]?.median_latency_ms," ms",2)])]);
-    finish("Replay comparison",doc.scenario_id,area);
-  }else throw Error("Choose a saved report from recording/comparator.py or recording/aggregate_results.py.");
+    finish("Replay comparison",doc.scenario_id+" · Requests are paired by ID. Only pairs count toward outcome agreement.",area);
+  }else throw Error("Choose a comparison or aggregate report. To open an experiment instead, use Open run folder.");
 }
 function finish(title,description,area){
   redrawTimeline=null;

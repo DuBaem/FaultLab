@@ -1,8 +1,6 @@
 # FaultLab Integration Reference
 
-This document describes the **current implemented behavior** of FaultLab's Docker/client/server/baseline/reset foundation, as it exists in the code today. It is not a design spec and nothing here is frozen — it describes what the system currently does, and it will change as the team integrates fault injection and recording/replay.
-
-For anything involving Fidel's or Chidera's components, this document intentionally does not propose names, fields, APIs, or schemas (see "Team Decision Required" at the end).
+Use this guide to look up what the server returns, how to configure a baseline, or what reset checks. For a walkthrough of a recorded experiment and its replay, start with the [project README](../README.md).
 
 ## Current Implemented Interfaces
 
@@ -124,13 +122,8 @@ The server currently doubles `value` (`result = value * 2`).
 
 **Network behavior:** inside Compose's network, services reach the server at `http://server:5000` — `server` is the Compose service name, resolved via Docker's internal DNS. There is no other network configuration (no custom networks, no exposed ports beyond `5000` on `server`).
 
-## Team Decision Required
+## How a run reaches the dashboard
 
-The foundation contracts above remain unchanged. An initial version of the scenario schema, controller interface, fault cleanup, run identity, timestamps, and experiment-bundle structure is now implemented and documented in [integration-contract.md](integration-contract.md).
+The controller logs when it applies and removes a fault. The recorder saves what happened to each HTTP request during the experiment. The dashboard reads both files so you can see which requests slowed down. When you replay a run, the comparison pairs requests by ID, so an extra request in either run stays unmatched.
 
-The team must still review that version with the recording/replay component and agree on:
-
-- Any observation fields added by the recorder.
-- Replay input and comparison formats.
-- Final orchestration across baseline, injection, recording, reset, replay, and comparison.
-- Any versioned interface changes discovered during integration.
+The [event format](integration-contract.md) lists the controller fields. The [integrated backend](https://github.com/DuBaem/FaultLab/tree/0ee0b1462dc8a974bf5535638335d2393e01391b/recording) contains the recorder, replay code, and comparator used for the dashboard example.

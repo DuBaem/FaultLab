@@ -4,6 +4,7 @@ import sys
 import time
 
 import requests
+from faultlab.local_stack import stack_lock
 
 
 def load_config():
@@ -24,7 +25,7 @@ def load_config():
 
 
 def stop_environment():
-    # Tear down whatever is currently running so the next build starts clean.
+    # Remove this project's containers and network before rebuilding the server.
     subprocess.run(["docker", "compose", "down"], check=True)
 
 
@@ -65,8 +66,10 @@ def verify_no_active_netem():
     return result.returncode == 0 and "netem" not in result.stdout.lower()
 
 
-def main():
+def main(server_url_override=None):
     server_url, health_timeout = load_config()
+    if server_url_override is not None:
+        server_url = server_url_override
 
     try:
         print("Stopping current environment...")
@@ -100,8 +103,7 @@ def main():
         print(f"RESET FAILED: {exc}")
         return 1
 
-    # Recreating the container removes any stale qdisc state. Verify that the
-    # rebuilt interface is clean instead of assuming the reset succeeded.
+    # A leftover delay or loss rule would affect the next person's baseline.
     if not verify_no_active_netem():
         print("RESET FAILED: an active tc/netem rule remains on the server interface.")
         return 1
@@ -111,4 +113,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        with stack_lock():
+            sys.exit(main())
+    except RuntimeError as exc:
+        print(f"RESET FAILED: {exc}")
+        sys.exit(1)

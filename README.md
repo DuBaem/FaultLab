@@ -34,13 +34,16 @@ For a detailed reference of the server/client/baseline/reset contracts (request/
 - Run IDs, planned and observed timestamps, JSONL event logs, and summary bundles
 - Valid, invalid, and two-fault demonstration scenarios
 - Unit tests for validation, command construction, timing, and failure cleanup
+- Scenario recording and replay with saved workload configurations
+- Original-versus-replay comparison and aggregate reproducibility reporting
+- Integrated fault safety, cleanup, and recovery verification
 
 ### Successful Test
 
 - Health response: `{'status': 'healthy'}`
 - Process response: `{'request_id': 'req-001', 'result': 20, 'status': 'success'}`
 
-Recording/replay and original-versus-replay comparison remain under development. Live execution of latency, packet loss, disconnection, and process-failure scenarios was verified with Docker Desktop on October 23, 2026; the team should repeat the full sequence before the classroom demonstration.
+Live execution of latency, packet loss, disconnection, and process-failure scenarios was verified with Docker Desktop on October 23, 2026; the team should repeat the full sequence before the classroom demonstration. Comprehensive end-to-end testing and repeated reproducibility validation across all four fault types remain pending.
 
 ## Validate a Scenario
 

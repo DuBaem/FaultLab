@@ -93,3 +93,34 @@ def test_dashboard_html_keeps_offline_viewer_separate(client):
     assert 'id="lab-form"' in page and 'src="/controls.js"' in page
     offline = (service.ROOT / "dashboard/index.html").read_text(encoding="utf-8")
     assert 'id="lab-form"' not in offline and 'src="/controls.js"' not in offline
+
+
+def test_journal_reports_measured_outcomes_and_excludes_unrelated_events(client, tmp_path):
+    name = "dashboard-packet_loss-20261130T020000Z-1234abcd"
+    folder = tmp_path / name
+    folder.mkdir()
+    summary = dict(run_id=name, scenario_id="dashboard-packet_loss", started_at="2026-11-30T02:00:00Z",
+                   status="passed", dry_run=False, actions=[{"cleanup_verified": True}])
+    (folder / "summary.json").write_text(json.dumps(summary))
+    observations = dict(run_id=name, observations=[{"success": True}, {"success": False}])
+    (folder / "observations.json").write_text(json.dumps(observations))
+    events = folder / "events.jsonl"
+    events.write_text(json.dumps({"run_id": name, "event_type": "fault_applied"}))
+    entry, = client.get("/api/journal", base_url=BASE).json["entries"]
+    assert (entry["confirmed"], entry["failures"], entry["requests"]) == (1, 1, 2)
+    assert entry["timeouts"] is None and entry["timing"] is None and entry["cleanup"]
+    (folder / "summary.json").write_text(json.dumps({**summary, "dry_run": True}))
+    simulated = service.journal_entry(folder)
+    assert simulated["confirmed"] is None and not simulated["cleanup"]
+    events.write_text(json.dumps({"run_id": "another-run", "event_type": "fault_applied"}))
+    assert client.get("/api/journal", base_url=BASE).json == {"entries": [], "unreadable": [name]}
+
+
+def test_health_check_uses_fixed_local_target(client, monkeypatch):
+    def unavailable(url, *, timeout, allow_redirects):
+        assert url == service.LOCAL_URL + "/health" and timeout == 2 and not allow_redirects
+        raise service.requests.ConnectionError()
+
+    monkeypatch.setattr(service.requests, "get", unavailable)
+    response = client.get("/api/health-check", base_url=BASE).json
+    assert response["healthy"] is False and response["elapsed_ms"] >= 0

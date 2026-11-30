@@ -1,29 +1,73 @@
-<section class="panel run-panel" aria-labelledby="lab-title">
-  <div class="panelhead"><h2 id="lab-title">Run an experiment</h2></div>
-  <form id="lab-form">
-    <div class="settings">
-      <label>Fault type<select id="fault" name="fault">
-        <option value="latency">Latency</option><option value="packet_loss">Packet loss</option>
-        <option value="disconnect">Disconnect</option><option value="process_failure">Process failure</option>
-      </select></label>
-      <label>Start after (s)<input name="start" type="number" min="0" max="60" step="any" value="2" required></label>
-      <label>Duration (s)<input name="duration" type="number" min="0.1" max="60" step="any" value="4" required></label>
+
+<nav class="sections" aria-label="Workspace">
+  <a href="#home">Home</a><a href="#run">Run</a><a href="#replay">Replay</a><a href="#schedule">Schedule</a>
+  <a href="#results">Results</a><a href="#reports">Reports</a><a href="#tutorial">Tutorial</a><a href="#settings">Settings</a>
+</nav>
+<div class="statusline"><span class="signal" aria-hidden="true"></span><span id="lab-status" role="status">Connecting to FaultLab…</span>
+  <details id="progress-history" hidden><summary>Status history</summary><ol id="progress-list"></ol></details></div>
+<p class="warning" id="workspace-error" role="alert"></p>
+
+<section data-page="home">
+  <div class="pagehead"><h1>Experiment log</h1><a class="action primary" href="#run">Configure a run <span aria-hidden="true">↗</span></a></div>
+  <div class="feature"><div class="feature-copy"><p id="feature-origin" class="eyeline">Recorded example</p><h2 id="feature-title">Network latency</h2><p id="feature-detail"></p><dl id="feature-values"></dl><button id="feature-open">Inspect run <span aria-hidden="true">→</span></button></div>
+    <div id="feature-trace" class="scope"></div></div>
+  <div class="sectionhead"><h2>Recent experiments</h2><a href="#reports">Weekly report ↗</a></div>
+  <div id="recent-log"></div>
+</section>
+
+<section data-page="run" hidden>
+  <div class="pagehead"><h1>Run an experiment</h1><a href="#tutorial">How to run a test ↗</a></div>
+  <div class="bench"><form id="lab-form">
+    <fieldset><legend>Fault configuration</legend><div class="settings">
+      <label>Fault type<select id="fault" name="fault"><option value="latency">Latency</option><option value="packet_loss">Packet loss</option><option value="disconnect">Disconnect</option><option value="process_failure">Process failure</option></select></label>
       <label id="delay-field">Network delay (ms)<input name="latency_ms" type="number" min="1" max="5000" step="any" value="250" required></label>
       <label id="loss-field" hidden>Packet loss (%)<input name="loss_percent" type="number" min="0.1" max="100" step="any" value="25" required disabled></label>
+      <label>Start after (s)<input name="start" type="number" min="0" max="60" step="any" value="2" required></label>
+      <label>Duration (s)<input name="duration" type="number" min="0.1" max="60" step="any" value="4" required></label>
+    </div></fieldset>
+    <fieldset><legend>HTTP workload</legend><div class="settings">
       <label>Number of requests<input name="requests" type="number" min="1" max="300" value="40" required></label>
       <label>Request interval (s)<input name="interval" type="number" min="0.05" max="5" step="any" value="0.2" required></label>
       <label>Request timeout (s)<input name="timeout" type="number" min="0.1" max="10" step="any" value="2" required></label>
-    </div>
-    <div class="lab-actions"><button class="primary" id="run-live">Run Experiment</button>
-      <button type="button" id="reset-live">Reset Environment</button></div>
-  </form>
-  <p id="lab-status" class="lab-status" role="status">Connecting to FaultLab…</p>
-  <details id="progress-history" hidden><summary>Status history</summary><ol id="progress-list"></ol></details>
-  <div class="history-row">
-    <label class="run-select">Saved experiments<select id="saved-runs"><option value="">Choose a run</option></select></label>
-    <label class="run-select">Replays<input id="trial-count" type="number" value="1" min="1" max="10" step="1" required></label>
-    <button id="replay-live" disabled>Replay This Run</button>
-    <button id="view-run" hidden>View run</button><button id="view-comparison" hidden>Compare runs</button>
-    <button id="view-trials" hidden>Trial results</button>
-  </div>
+    </div></fieldset><button class="primary" id="run-live">Run Experiment</button>
+  </form><aside class="run-side"><h2>Run preview</h2><div id="run-preview"></div><a href="#schedule">Inspect the schedule →</a>
+    <h2 class="measured-heading">Last viewed experiment</h2><div id="bench-reading"></div></aside></div>
+</section>
+
+<section data-page="replay" hidden>
+  <div class="pagehead"><h1>Replay a run</h1></div><div class="bench"><section class="form-block"><h2>Saved experiment</h2>
+    <label class="stacked">Original or replay<select id="saved-runs"><option value="">Choose a run</option></select></label>
+    <label class="stacked">Number of replays<input id="trial-count" type="number" value="1" min="1" max="10" required></label>
+    <button id="replay-live" class="primary" disabled>Replay This Run</button></section>
+    <aside class="run-side"><h2>Comparison</h2><p id="replay-note">Choose a completed run to reuse its fault and workload settings.</p>
+    <div class="actionrow"><button id="view-run" hidden>View run</button><button id="view-comparison" hidden>Compare runs</button><button id="view-trials" hidden>Trial results</button></div></aside></div>
+</section>
+
+<section data-page="schedule" hidden><div class="pagehead"><h1>Fault schedule</h1><a href="#run">Edit run settings →</a></div>
+  <div class="sectionhead"><h2>Planned for the next run</h2></div><div id="schedule-plan"></div>
+  <div class="sectionhead"><h2>Recorded timing</h2></div><div id="schedule-actual"></div>
+</section>
+
+<section data-page="reports" hidden><div class="pagehead"><h1>Weekly report</h1><button id="download-week">Download JSON ↓</button></div>
+  <div class="week-controls"><label class="stacked">Choose a date in the week<input id="week-date" type="date" required></label><button id="prev-week" aria-label="Previous week">←</button><button id="next-week" aria-label="Next week">→</button></div>
+  <h2 id="week-label"></h2><p id="week-zone" class="sub"></p><div id="weekly-content"></div>
+</section>
+
+<section data-page="tutorial" hidden><div class="pagehead"><h1>How to use FaultLab</h1></div><ol class="guide">
+  <li><div><h2>Set up a short test</h2><p>Open <a href="#run">Run</a> and choose Latency. The default workload sends 40 HTTP requests. Open Schedule to see when the delay should begin and when cleanup should start.</p></div></li>
+  <li><div><h2>Watch the fault take effect</h2><p>Click Run Experiment. The controller logs when it applies and removes the fault while the client records each request. Results open when the workload finishes.</p></div></li>
+  <li><div><h2>Read the measurements</h2><p>In Results, dots show when successful requests finished. Crosses mark failures. Shading marks the confirmed fault window. For packet loss, TCP can retry a packet, so a request may still succeed.</p></div></li>
+  <li><div><h2>Replay and compare</h2><p>Open <a href="#replay">Replay</a> and choose a saved run. Compare runs pairs requests by ID. Trial results summarizes repeated replays of the same original.</p></div></li>
+  <li><div><h2>Check recovery and save evidence</h2><p><a href="#settings">Settings</a> lets you check the demo server or reset it. <a href="#reports">Reports</a> exports the weekly measurements and run IDs. Each experiment also has its own JSON files and event log in <code>results/experiments/</code>.</p></div></li>
+</ol></section>
+
+<section data-page="settings" hidden><div class="pagehead"><h1>Workspace settings</h1></div>
+  <div class="bench"><form id="defaults-form"><fieldset><legend>Workload defaults</legend><p class="sub">Saved in this browser and used for new runs.</p>
+  <div class="settings"><label>Number of requests<input name="requests" type="number" min="1" max="300" value="40" required></label>
+  <label>Interval (s)<input name="interval" type="number" min="0.05" max="5" step="any" value="0.2" required></label>
+  <label>Timeout (s)<input name="timeout" type="number" min="0.1" max="10" step="any" value="2" required></label></div></fieldset>
+  <button>Save defaults</button><p id="defaults-status" role="status"></p></form>
+  <aside class="run-side"><h2>Local environment</h2><p>The dashboard accepts requests on this computer. Runs target the FaultLab demo server on port 5000.</p>
+  <div class="actionrow"><button id="check-health">Check server</button><button id="reset-live">Reset Environment</button></div>
+  <p id="health-result" role="status"></p><p class="sub">Reset rebuilds the demo server and verifies its health, test response, and network queue. Saved experiments stay on disk.</p></aside></div>
 </section>

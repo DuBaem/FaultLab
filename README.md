@@ -14,11 +14,15 @@ python -m venv .venv
 
 Open **http://127.0.0.1:8071** on the same computer. Keep the terminal open during the experiment. FaultLab uses the local Compose project named `faultlab` and its demo server on port 5000.
 
-1. Choose **Latency**, **Packet loss**, **Disconnect**, or **Process failure**. Set when the fault should start, how long it should last, and how many requests the client should send.
+1. **Home** opens the latest experiment saved on this computer. A fresh installation shows a labeled, recorded example. Open **Run**, choose a fault, and set its duration and request count. **Schedule** shows when the fault and cleanup should begin, measured from the start of the experiment.
 2. Click **Run Experiment**. The dashboard starts the demo server if needed. The status history follows the controller through injection and cleanup. When the workload finishes, the results open automatically.
 3. Read **Observed fault impact** and **Before / During fault / After fault**. For example, a 25% packet-loss setting applies to network packets. The failure and timeout counts tell you how many HTTP requests actually failed. If requests ran out before cleanup, recovery is marked unmeasured.
-4. Click **Replay This Run** to reuse the saved scenario and workload. Choose up to ten replays of the same original. **Compare runs** shows the latest pair. **Trial results** shows one row per replay in that batch. Coverage is the number of matched IDs divided by the larger request count. Agreement considers only the matched IDs.
-5. Click **Reset Environment** to rebuild the demo server and verify its health, response to a known request, and network queue. Saved runs remain in the **Saved experiments** list when you restart the dashboard.
+4. In **Replay**, select a saved run and click **Replay This Run**. Choose up to ten replays of the same original. Afterward, the Replay tab offers **Compare runs** for the latest pair and **Trial results** for that batch. Coverage is the number of matched IDs divided by the larger request count. Agreement considers only matched IDs.
+5. In **Settings**, **Check server** checks the demo server's health. **Reset Environment** rebuilds it and verifies its health, response to a known request, and network queue. You can also save workload defaults in your browser.
+
+For a group update, open **Reports**. Choose a date to list that Monday through Sunday in your browser's time zone. Each row opens the experiment behind it. **Download JSON** includes the run IDs, counts and files used for the report. Only experiments saved by the local dashboard appear in the weekly totals. The built-in example is always excluded.
+
+**Results → Saved files and reports** lets you download the selected experiment's logs, measurements and available replay reports. New runs record the elapsed experiment time through writing the workload configuration and the time spent writing the observations and configuration. Older runs still open with their original evidence.
 
 The timeline plots request completion times. Its shaded window runs from fault confirmation to the start of cleanup. The phase table follows the recorder's convention: it groups requests by when they *started*, and the middle phase lasts until cleanup *finished*. A request near a boundary can therefore appear outside the shaded area even when it belongs to the middle phase.
 
@@ -132,6 +136,8 @@ When you finish, run `docker compose down` to stop the local stack. The [event f
 We work on separate branches and ask a teammate to review changes before merging into `main`. The [earlier project plan](https://github.com/DuBaem/FaultLab/blob/a327151fe68679883248c9c17c15f719a65a1da6/README.md#planned-development-milestones) records the original milestones.
 
 ## Development assistance
+
+On November 30, 2026, Codex helped implement and test the tabbed dashboard, weekly reports and save-time measurements using the team's meeting sketches.
 
 On November 29, 2026, OpenAI Codex assisted with the local dashboard controls, results views, integration tests, and setup instructions.
 

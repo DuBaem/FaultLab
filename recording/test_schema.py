@@ -16,41 +16,42 @@ validator = Draft202012Validator(
     format_checker=FormatChecker()
 )
 
-# Accept the path to an events.jsonl file
-if len(sys.argv) != 2:
-    print("Usage: python recording/test_schema.py <events.jsonl>")
-    sys.exit(1)
+if __name__ == '__main__':
+    # Accept the path to an events.jsonl file
+    if len(sys.argv) != 2:
+        print("Usage: python recording/test_schema.py <events.jsonl>")
+        sys.exit(1)
 
-events_path = Path(sys.argv[1])
-passed = 0
-failed = 0
+    events_path = Path(sys.argv[1])
+    passed = 0
+    failed = 0
 
-with open(events_path, encoding="utf-8") as file:
-    for line_number, line in enumerate(file, start=1):
-        if not line.strip():
-            continue
+    with open(events_path, encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
 
-        try:
-            event = json.loads(line)
-            errors = list(validator.iter_errors(event))
+            try:
+                event = json.loads(line)
+                errors = list(validator.iter_errors(event))
 
-            if errors:
+                if errors:
+                    failed += 1
+                    print(f"FAIL: Event on line {line_number}")
+                    for error in errors:
+                        print(f"  - {error.message}")
+                else:
+                    passed += 1
+                    print(
+                        f"PASS: Event {line_number} "
+                        f"({event['event_type']})"
+                    )
+
+            except json.JSONDecodeError as error:
                 failed += 1
-                print(f"FAIL: Event on line {line_number}")
-                for error in errors:
-                    print(f"  - {error.message}")
-            else:
-                passed += 1
-                print(
-                    f"PASS: Event {line_number} "
-                    f"({event['event_type']})"
-                )
+                print(f"FAIL: Invalid JSON on line {line_number}: {error}")
 
-        except json.JSONDecodeError as error:
-            failed += 1
-            print(f"FAIL: Invalid JSON on line {line_number}: {error}")
+    print(f"\nResults: {passed} passed, {failed} failed")
 
-print(f"\nResults: {passed} passed, {failed} failed")
-
-if failed:
-    sys.exit(1)
+    if failed:
+        sys.exit(1)

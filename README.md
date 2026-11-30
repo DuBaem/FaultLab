@@ -17,6 +17,8 @@ In the November 28 run, we set a 250 ms delay with 25 ms of jitter (variation) o
 
 The original recorded **29 requests** and the replay recorded **30**. The recorder matched them by request ID. All 29 matched requests succeeded in both runs. The extra request appears only in the replay. The controller verified cleanup after each run.
 
+That pair covers latency. The team is still evaluating reproducibility across all four fault types.
+
 ## Open your own results
 
 Choose **Open run folder** and select one run under `results/experiments/`. The dots show when successful requests finished. Crosses mark failures. Shading shows the interval between the controller confirming a fault and starting cleanup. Expand **Controller timing details** to see how long Docker took to apply and remove it.

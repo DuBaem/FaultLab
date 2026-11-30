@@ -23,6 +23,8 @@ def run_experiment(
     results_dir=Path("results/experiments"),
     dry_run=False,
     observation_duration=None,
+    collect_all_requests=False,
+    on_event=None,
 ):
     """
     Run application requests concurrently with a fault scenario.
@@ -123,9 +125,12 @@ def run_experiment(
                 executor=executor,
                 results_dir=results_dir,
                 time_scale=0 if dry_run else 1,
+                on_event=on_event,
             )
 
-            if observation_duration is None:
+            if collect_all_requests:
+                workload_finished.wait()
+            elif observation_duration is None:
                 workload_finished.wait(timeout=recovery_seconds)
             else:
                 recovery_deadline = time.perf_counter() + recovery_seconds
@@ -155,6 +160,8 @@ def run_experiment(
         }
 
         config_path = run_dir / "workload_config.json"
+        if collect_all_requests:
+            workload_config["collect_all_requests"] = True
 
         config_path.write_text(
             json.dumps(workload_config, indent=2),

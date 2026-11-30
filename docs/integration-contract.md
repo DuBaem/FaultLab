@@ -1,6 +1,6 @@
 # FaultLab Integration Contract (Version 1.0)
 
-Use this reference to read a version 1.0 scenario or a controller event. It describes the first interface our team agreed on. For an example with HTTP request timings and replay results, see the [dashboard walkthrough](../README.md#try-the-dashboard).
+Use this reference to read a version 1.0 scenario or a controller event. It describes the first interface our team agreed on. For an example with HTTP request timings and replay results, see the [dashboard walkthrough](../README.md#run-an-experiment-from-the-dashboard).
 
 AI-assistance disclosure: this document was drafted with OpenAI Codex on
 October 22, 2026. The team must review, revise, understand, and document its use

@@ -2,7 +2,27 @@
 
 FaultLab lets us see what happens to an HTTP request when something goes wrong. Our client sends the number 10 to a small Flask server and expects 20 back. We repeat that request before, during, and after a fault to see which requests slow down, which fail, and how quickly the service recovers.
 
-## Try the dashboard
+## Run an experiment from the dashboard
+
+Start Docker Desktop in Linux container mode. From the root of this checkout, install the Python dependencies and start the dashboard:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m dashboard.service
+```
+
+Open **http://127.0.0.1:8071** on the same computer. Keep the terminal open during the experiment. FaultLab uses the local Compose project named `faultlab` and its demo server on port 5000.
+
+1. Choose **Latency**, **Packet loss**, **Disconnect**, or **Process failure**. Set when the fault should start, how long it should last, and how many requests the client should send.
+2. Click **Run Experiment**. The dashboard starts the demo server if needed. The status history follows the controller through injection and cleanup. When the workload finishes, the results open automatically.
+3. Read **Observed fault impact** and **Before / During fault / After fault**. For example, a 25% packet-loss setting applies to network packets. The failure and timeout counts tell you how many HTTP requests actually failed. If requests ran out before cleanup, recovery is marked unmeasured.
+4. Click **Replay This Run** to reuse the saved scenario and workload. Choose up to ten replays of the same original. **Compare runs** shows the latest pair. **Trial results** shows one row per replay in that batch. Coverage is the number of matched IDs divided by the larger request count. Agreement considers only the matched IDs.
+5. Click **Reset Environment** to rebuild the demo server and verify its health, response to a known request, and network queue. Saved runs remain in the **Saved experiments** list when you restart the dashboard.
+
+The timeline plots request completion times. Its shaded window runs from fault confirmation to the start of cleanup. The phase table follows the recorder's convention: it groups requests by when they *started*, and the middle phase lasts until cleanup *finished*. A request near a boundary can therefore appear outside the shaded area even when it belongs to the middle phase.
+
+## Try the saved example offline
 
 1. Open [dashboard/index.html](dashboard/index.html) on GitHub and click **Download raw file**.
 2. Open the downloaded file in your browser. The chart shows a run we recorded in Docker. You can explore it offline.
@@ -36,7 +56,7 @@ If you have a saved comparison or aggregate report, choose **Open comparison JSO
 
 ## Run FaultLab locally
 
-The runnable backend is on [chidera-reliability-integration](https://github.com/DuBaem/FaultLab/tree/chidera-reliability-integration). Use that checkout for the commands below. The dashboard example came from [backend commit 0ee0b14](https://github.com/DuBaem/FaultLab/tree/0ee0b1462dc8a974bf5535638335d2393e01391b).
+This checkout includes Chidera's experiment runner, replay, and comparison code. The built-in example came from [backend commit 0ee0b14](https://github.com/DuBaem/FaultLab/tree/0ee0b1462dc8a974bf5535638335d2393e01391b). The following commands are also available for running the components individually.
 
 Start Docker Desktop. From the repository folder, run these commands in PowerShell. The project uses Linux containers and tests with Python 3.12 in CI.
 
@@ -67,7 +87,7 @@ python -m faultlab.scenario_validator scenarios/valid-latency.json
 python -m faultlab.controller scenarios/demo-latency-packet-loss.json --dry-run
 ```
 
-To record a live run like the dashboard example, paste this into PowerShell on the **backend branch** while the server is running:
+To record a live run like the dashboard example, paste this into PowerShell while the server is running:
 
 ```powershell
 @'
@@ -93,10 +113,9 @@ For the two-fault controller demo, run a baseline, then start a longer workload 
 
 The controller attempts cleanup after each fault. To rebuild the local server and check it from scratch, run `python reset.py`. Look for `RESET PASSED`. Reset checks the health endpoint, the response to a known request, and the server's network queue. Run another baseline to show how the server behaves after recovery.
 
-With the server running, these commands run the backend and recorder tests. The recorder's schema checker also needs `jsonschema`.
+With the server running and the development dependencies installed, this command runs the dashboard, backend, and recorder tests.
 
 ```powershell
-python -m pip install "jsonschema[format]"
 python -m pytest tests recording
 ```
 
@@ -113,5 +132,7 @@ When you finish, run `docker compose down` to stop the local stack. The [event f
 We work on separate branches and ask a teammate to review changes before merging into `main`. The [earlier project plan](https://github.com/DuBaem/FaultLab/blob/a327151fe68679883248c9c17c15f719a65a1da6/README.md#planned-development-milestones) records the original milestones.
 
 ## Development assistance
+
+On November 29, 2026, OpenAI Codex assisted with the local dashboard controls, results views, integration tests, and setup instructions.
 
 OpenAI Codex generated the initial scenario-validator scaffold, examples, tests, and related README text on October 4, 2026. It assisted with the fault adapters, controller, examples, and tests on October 22, and with fault-reliability work on November 20 and 22. On November 27–28, it helped build and test the dashboard, check the saved results, and edit this guide. Under the course policy, these contributions count as AI-assisted work. Each student must personally review, modify, test, understand, and document any assisted work they retain.

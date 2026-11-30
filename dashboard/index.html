@@ -13,11 +13,13 @@ button,select{font:inherit;color:var(--ink);border:1px solid #9aafae;background:
 .sub,small{color:var(--muted)}.sub{margin:4px 0 12px;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}.metric,.panel{background:var(--paper);border:1px solid var(--line);border-radius:9px}.metric{padding:13px 18px}.metric small{display:block}.metric b{display:block;font-size:clamp(22px,3vw,32px);font-variant-numeric:tabular-nums;letter-spacing:-1px}.panel{margin:14px 0;padding:20px}.panelhead{margin-bottom:12px}.plot{display:block;width:100%;height:auto;min-height:150px}.legend{font-size:13px;color:var(--muted)}.legend b{color:var(--brand)}.legend .failure{color:var(--error)}.legend .window{color:#806021}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:600}th,td{padding:8px 10px;border-bottom:1px solid #e1e8e7;vertical-align:top}tr:last-child td{border-bottom:0}caption{text-align:left;margin-bottom:8px;color:var(--muted)}.warning{font-weight:600;color:var(--error);margin:8px 0}summary{cursor:pointer;font-weight:650}details table{margin-top:10px}svg text{fill:var(--muted);font:13px "Segoe UI",Arial,sans-serif}.filter{font-size:14px}.message{padding:10px 0}.axis-note{margin-top:3px}
 @media(max-width:720px){.metrics{grid-template-columns:repeat(2,1fr)}.panel{padding:12px}.bar{padding-block:10px}.top{gap:8px}.legend{line-height:1.9}}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}.settings label,.run-select{display:grid;gap:4px;font-size:14px;font-weight:600}.settings input,.settings select,.run-select select{box-sizing:border-box;width:100%;font:inherit;color:var(--ink);background:white;border:1px solid #9aafae;border-radius:6px;padding:8px}.settings [hidden],[hidden]{display:none!important}.lab-actions,.history-row{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-top:16px}.history-row label{max-width:100%}.history-row input{width:4em;padding:7px}.lab-status{border-left:3px solid var(--brand);padding-left:10px;margin-top:12px}button:disabled{opacity:.55;cursor:default}.history-row select{max-width:min(540px,80vw)}.run-panel{margin:0 0 28px}.impact p+p{margin-top:8px}
 </style>
 </head>
 <body>
 <header><div class="bar"><strong>FaultLab</strong><span>Experiment dashboard</span></div></header>
 <main>
+<!-- local controls panel -->
 <div class="top"><h1 id="heading">Run overview</h1><div class="controls">
 <button class="primary" id="open-run">Open run folder</button><button id="open-report">Open comparison JSON</button><button id="example-button">Show example</button>
 </div></div>
@@ -144,17 +146,66 @@ function timeline(parent, run) {
   if (ends.size) panel.append(node("p","Some fault events have no recorded cleanup start. Only complete windows are shaded.","sub"));
   return panel;
 }
+function requestStats(rows) {
+  const latencies=rows.filter(r=>r.success && Number.isFinite(r.latency_ms)).map(r=>r.latency_ms).sort((a,b)=>a-b);
+  const n=latencies.length, successes=rows.filter(r=>r.success).length;
+  const knownTimeouts=rows.every(r=>r.success || typeof r.timed_out==="boolean");
+  return {count:rows.length, successes, failures:rows.length-successes,
+    timeouts:knownTimeouts?rows.filter(r=>r.timed_out===true).length:null,
+    median:n?(latencies[Math.floor((n-1)/2)]+latencies[Math.floor(n/2)])/2:null,
+    mean:n?latencies.reduce((sum,v)=>sum+v,0)/n:null};
+}
+function showImpact(area,run) {
+  const impact=section(area,"Observed fault impact");
+  const scenarioActions=run.scenario?.actions ?? [];
+  for(const action of scenarioActions){
+    const p=action.parameters;
+    const descriptions={latency:"Network delay of "+p.latency_ms+" ms"+(p.jitter_ms?" with "+p.jitter_ms+" ms jitter":""),
+      packet_loss:p.loss_percent+"% network packet loss",disconnect:"Disconnect the server from its Docker network",
+      process_failure:"Stop the server process"};
+    impact.append(node("p","Configured: "+(descriptions[action.type]??action.type)+" for "+action.duration_seconds+" s."));
+  }
+  if(scenarioActions.some(a=>a.type==="packet_loss")){
+    impact.append(node("p","The loss percentage applies to packets. TCP can retry a lost packet and still complete the HTTP request.","sub"));
+  }
+  if(run.summary.actions.length!==1 || run.readingsMissing || !Number.isFinite(time(run.summary.started_at))){
+    impact.append(node("p","Phase and recovery measurements need a single completed fault and timestamped requests.","sub"));return;
+  }
+  const action=run.summary.actions[0], base=time(run.summary.started_at);
+  if(!Number.isFinite(action.observed_start_seconds)||!Number.isFinite(action.observed_end_seconds)){
+    impact.append(node("p","This run has no recorded fault start or cleanup end.","sub"));return;
+  }
+  const start=base+action.observed_start_seconds*1000, end=base+action.observed_end_seconds*1000;
+  const groups=[[],[],[]];let unclassified=0;
+  for(const row of run.observations){
+    const when=time(row.started_at_utc);
+    if(Number.isFinite(when))groups[when<start?0:when<end?1:2].push(row);
+    else unclassified++;
+  }
+  const phases=groups.map(requestStats), during=phases[1], after=phases[2];
+  impact.append(node("p",during.count?"During the fault and cleanup, "+during.failures+" of "+during.count+" HTTP requests failed. Timeouts: "+fmt(during.timeouts)+".":"No HTTP requests started during the fault and cleanup."));
+  let recovery="No requests started after cleanup. Application recovery is unmeasured.";
+  if(after.count)recovery=after.successes===after.count?"All "+after.count+" requests after cleanup succeeded.":after.successes+" of "+after.count+" requests after cleanup succeeded.";
+  impact.append(node("p","Application recovery: "+recovery));
+  const phaseTable=section(area,"Before / During fault / After fault");
+  phaseTable.append(node("p","Requests are grouped by start time. As in the recorder, the middle phase includes cleanup. Chart shading ends when cleanup starts. Latency here uses successful responses.","sub"));
+  table(phaseTable,["Phase","Requests","Successes","Failures","Timeouts","Median latency","Mean latency"],
+    phases.map((p,i)=>[["Before","During fault and cleanup","After cleanup"][i],p.count,p.successes,p.failures,fmt(p.timeouts),unit(p.median," ms",2),unit(p.mean," ms",2)]));
+  if(unclassified)phaseTable.append(node("p",unclassified+" requests have no start timestamp and appear only in the totals.","sub"));
+}
 let redrawTimeline=null;
 window.addEventListener("resize",()=>{if(redrawTimeline)redrawTimeline();});
 function showRun(bundle,example=false) {
   const run=validateRun(bundle), {summary:s,observations:rows}=run;
   const area=document.createDocumentFragment();
   const successes=rows.filter(row=>row.success).length;
-  const latencies=rows.filter(row=>row.success && Number.isFinite(row.latency_ms));
+  const stats=requestStats(rows);
   const count = n => run.readingsMissing ? "—" : fmt(n);
   cards(area,[["Requests recorded",count(rows.length)],["Successful",count(successes)],["Failed",count(rows.length-successes)],
-    ["Average response time for successful requests",unit(latencies.length?latencies.reduce((a,r)=>a+r.latency_ms,0)/latencies.length:null," ms",2)]]);
+    ["Timeouts",run.readingsMissing?"—":fmt(stats.timeouts)],
+    ["Mean successful response",unit(stats.mean," ms",2)],["Median successful response",unit(stats.median," ms",2)]]);
   let plot=timeline(area,run);
+  showImpact(area,run);
   if (example) {
     const compareButton=node("button","View example replay comparison");
     compareButton.onclick=()=>showReport(JSON.parse(el("example-comparison").textContent));
@@ -228,11 +279,15 @@ function showReport(doc) {
   }else if(validId(doc?.original_run_id) && validId(doc?.replay_run_id) && doc.outcome_comparison){
     const o=doc.outcome_comparison;
     cards(area,[["Original requests",fmt(o.original_requests)],["Replay requests",fmt(o.replay_requests)],["Matched by ID",fmt(o.compared_requests)],["Same outcome among matches",unit(o.outcome_match_rate,"%",2)]]);
+    const larger=Math.max(o.original_requests,o.replay_requests);
     const sectionEl=section(area,"Original and replay");
     table(sectionEl,["Measurement","Original","Replay"],[
       ["Run ID",doc.original_run_id,doc.replay_run_id],["Failed requests",fmt(o.original_failures),fmt(o.replay_failures)],
       ["Actual start minus planned start",unit(doc.timing_comparison?.original_start_drift_seconds," s",3),unit(doc.timing_comparison?.replay_start_drift_seconds," s",3)],
       ...["before","during","after"].map(phase=>["Median response time · "+phase,unit(doc.original_phases?.[phase]?.median_latency_ms," ms",2),unit(doc.replay_phases?.[phase]?.median_latency_ms," ms",2)])]);
+    sectionEl.append(node("p","Request coverage: "+unit(larger?100*o.compared_requests/larger:null,"%",2)
+      +" (matched IDs divided by the larger request count). Difference in start timing error, replay minus original: "
+      +unit(doc.timing_comparison?.start_drift_difference_seconds," s",3)+".","sub"));
     finish("Replay comparison",doc.scenario_id+" · Requests are paired by ID. Only pairs count toward outcome agreement.",area);
   }else throw Error("Choose a comparison or aggregate report. To open an experiment instead, use Open run folder.");
 }
@@ -268,4 +323,5 @@ function example(){pending++;showRun(JSON.parse(el("example").textContent),true)
 el("example-button").onclick=example;
 example();
 </script>
+<!-- local controls script -->
 </body></html>

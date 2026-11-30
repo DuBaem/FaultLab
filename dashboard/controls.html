@@ -1,0 +1,29 @@
+<section class="panel run-panel" aria-labelledby="lab-title">
+  <div class="panelhead"><h2 id="lab-title">Run an experiment</h2></div>
+  <form id="lab-form">
+    <div class="settings">
+      <label>Fault type<select id="fault" name="fault">
+        <option value="latency">Latency</option><option value="packet_loss">Packet loss</option>
+        <option value="disconnect">Disconnect</option><option value="process_failure">Process failure</option>
+      </select></label>
+      <label>Start after (s)<input name="start" type="number" min="0" max="60" step="any" value="2" required></label>
+      <label>Duration (s)<input name="duration" type="number" min="0.1" max="60" step="any" value="4" required></label>
+      <label id="delay-field">Network delay (ms)<input name="latency_ms" type="number" min="1" max="5000" step="any" value="250" required></label>
+      <label id="loss-field" hidden>Packet loss (%)<input name="loss_percent" type="number" min="0.1" max="100" step="any" value="25" required disabled></label>
+      <label>Number of requests<input name="requests" type="number" min="1" max="300" value="40" required></label>
+      <label>Request interval (s)<input name="interval" type="number" min="0.05" max="5" step="any" value="0.2" required></label>
+      <label>Request timeout (s)<input name="timeout" type="number" min="0.1" max="10" step="any" value="2" required></label>
+    </div>
+    <div class="lab-actions"><button class="primary" id="run-live">Run Experiment</button>
+      <button type="button" id="reset-live">Reset Environment</button></div>
+  </form>
+  <p id="lab-status" class="lab-status" role="status">Connecting to FaultLab…</p>
+  <details id="progress-history" hidden><summary>Status history</summary><ol id="progress-list"></ol></details>
+  <div class="history-row">
+    <label class="run-select">Saved experiments<select id="saved-runs"><option value="">Choose a run</option></select></label>
+    <label class="run-select">Replays<input id="trial-count" type="number" value="1" min="1" max="10" step="1" required></label>
+    <button id="replay-live" disabled>Replay This Run</button>
+    <button id="view-run" hidden>View run</button><button id="view-comparison" hidden>Compare runs</button>
+    <button id="view-trials" hidden>Trial results</button>
+  </div>
+</section>

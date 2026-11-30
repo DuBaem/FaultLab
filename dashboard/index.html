@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaultLab · Experiment dashboard</title>
+<style>
+:root{color-scheme:light;--ink:#172f37;--muted:#49616a;--line:#ccd9d8;--brand:#00685d;--paper:#fff;--page:#f2f5f2;--error:#ae3e32;--warm:#f6ddb0}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:#17353d;color:white}.bar,main{max-width:1200px;margin:auto}.bar{padding:16px clamp(16px,4vw,48px);display:flex;align-items:center;gap:18px}.bar strong{font-size:22px;letter-spacing:-1px}.bar span{border-left:1px solid #709098;padding-left:18px}
+main{padding:30px clamp(16px,4vw,48px) 60px}.top,.panelhead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,4vw,40px);letter-spacing:-1.3px}h2{font-size:21px;letter-spacing:-.5px}h3{font-size:16px}.controls{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--ink);border:1px solid #9aafae;background:white;padding:8px 13px;border-radius:6px;cursor:pointer}button.primary{background:var(--brand);border-color:var(--brand);color:white;font-weight:600}button:hover,select:hover{filter:brightness(.95)}:focus-visible{outline:3px solid #c57116;outline-offset:3px}
+.sub,small{color:var(--muted)}.sub{margin:4px 0 12px;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}.metric,.panel{background:var(--paper);border:1px solid var(--line);border-radius:9px}.metric{padding:13px 18px}.metric small{display:block}.metric b{display:block;font-size:clamp(22px,3vw,32px);font-variant-numeric:tabular-nums;letter-spacing:-1px}.panel{margin:14px 0;padding:20px}.panelhead{margin-bottom:12px}.plot{display:block;width:100%;height:auto;min-height:150px}.legend{font-size:13px;color:var(--muted)}.legend b{color:var(--brand)}.legend .failure{color:var(--error)}.legend .window{color:#806021}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:600}th,td{padding:8px 10px;border-bottom:1px solid #e1e8e7;vertical-align:top}tr:last-child td{border-bottom:0}caption{text-align:left;margin-bottom:8px;color:var(--muted)}.warning{font-weight:600;color:var(--error);margin:8px 0}summary{cursor:pointer;font-weight:650}details table{margin-top:10px}svg text{fill:var(--muted);font:13px "Segoe UI",Arial,sans-serif}.filter{font-size:14px}.message{padding:10px 0}.axis-note{margin-top:3px}
+@media(max-width:720px){.metrics{grid-template-columns:repeat(2,1fr)}.panel{padding:12px}.bar{padding-block:10px}.top{gap:8px}.legend{line-height:1.9}}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}.settings label,.run-select{display:grid;gap:4px;font-size:14px;font-weight:600}.settings input,.settings select,.run-select select{box-sizing:border-box;width:100%;font:inherit;color:var(--ink);background:white;border:1px solid #9aafae;border-radius:6px;padding:8px}.settings [hidden],[hidden]{display:none!important}.lab-actions,.history-row{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-top:16px}.history-row label{max-width:100%}.history-row input{width:4em;padding:7px}.lab-status{border-left:3px solid var(--brand);padding-left:10px;margin-top:12px}button:disabled{opacity:.55;cursor:default}.history-row select{max-width:min(540px,80vw)}.run-panel{margin:0 0 28px}.impact p+p{margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="bar"><strong>FaultLab</strong><span>Experiment dashboard</span></div></header>
+<main>
+<!-- local controls panel -->
+<div class="top"><h1 id="heading">Run overview</h1><div class="controls">
+<button class="primary" id="open-run">Open run folder</button><button id="open-report">Open comparison JSON</button><button id="example-button">Show example</button>
+</div></div>
+<input hidden id="run-picker" type="file" webkitdirectory multiple><input hidden id="report-picker" type="file" accept=".json,application/json">
+<p class="sub" id="identity"></p><p class="warning" id="error" role="alert"></p>
+<div id="content"></div>
+</main>
+<script id="example" type="application/json">{"summary.json":{"run_id":"server-latency-demo-20261128T191941Z-f015ed33","scenario_id":"server-latency-demo","status":"passed","dry_run":false,"started_at":"2026-11-28T19:19:41.904527+00:00","finished_at":"2026-11-28T19:19:52.805025+00:00","actions_completed":1,"actions_requested":1,"actions":[{"action_id":"delay-server","fault_type":"latency","target":"api-server","service":"server","planned_start_seconds":2.0,"observed_start_seconds":2.365376900008414,"dispatch_seconds":2.0004836000152864,"dispatch_drift_seconds":0.0004836000152863562,"apply_overhead_seconds":0.3648932999931276,"cleanup_started_seconds":10.365775800019037,"cleanup_overhead_seconds":0.524533900024835,"start_drift_seconds":0.36537690000841394,"planned_end_seconds":10.0,"observed_end_seconds":10.890309700043872,"cleanup_verified":true}],"cleanup_errors":[],"logging_errors":[],"error":null,"event_log":"events.jsonl","scenario_snapshot":"scenario.json"},"observations.json":{"run_id":"server-latency-demo-20261128T191941Z-f015ed33","recorded_at_utc":"2026-11-28T19:19:54.858969+00:00","request_count":29,"observations":[{"request_id":"request-0000","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":8.361799991689622,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:41.906573+00:00","finished_at":"2026-11-28T19:19:41.914995+00:00","started_at_utc":"2026-11-28T19:19:41.906520+00:00","finished_at_utc":"2026-11-28T19:19:41.915095+00:00","elapsed_since_start_s":1.7037},{"request_id":"request-0001","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":8.336200029589236,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:42.117480+00:00","finished_at":"2026-11-28T19:19:42.125859+00:00","started_at_utc":"2026-11-28T19:19:42.117458+00:00","finished_at_utc":"2026-11-28T19:19:42.125947+00:00","elapsed_since_start_s":1.9147},{"request_id":"request-0002","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":8.27340001706034,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:42.335727+00:00","finished_at":"2026-11-28T19:19:42.344042+00:00","started_at_utc":"2026-11-28T19:19:42.335695+00:00","finished_at_utc":"2026-11-28T19:19:42.344109+00:00","elapsed_since_start_s":2.1329},{"request_id":"request-0003","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":8.27609997941181,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:42.552658+00:00","finished_at":"2026-11-28T19:19:42.560971+00:00","started_at_utc":"2026-11-28T19:19:42.552633+00:00","finished_at_utc":"2026-11-28T19:19:42.561042+00:00","elapsed_since_start_s":2.3499},{"request_id":"request-0004","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":7.964599994011223,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:42.769885+00:00","finished_at":"2026-11-28T19:19:42.777894+00:00","started_at_utc":"2026-11-28T19:19:42.769854+00:00","finished_at_utc":"2026-11-28T19:19:42.777975+00:00","elapsed_since_start_s":2.5671},{"request_id":"request-0005","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":22.005799983162433,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:42.984440+00:00","finished_at":"2026-11-28T19:19:43.006503+00:00","started_at_utc":"2026-11-28T19:19:42.984417+00:00","finished_at_utc":"2026-11-28T19:19:43.006633+00:00","elapsed_since_start_s":2.7817},{"request_id":"request-0006","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":18.187100009527057,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:43.218695+00:00","finished_at":"2026-11-28T19:19:43.236921+00:00","started_at_utc":"2026-11-28T19:19:43.218672+00:00","finished_at_utc":"2026-11-28T19:19:43.236995+00:00","elapsed_since_start_s":3.0159},{"request_id":"request-0007","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":7.94590002624318,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:43.450326+00:00","finished_at":"2026-11-28T19:19:43.458316+00:00","started_at_utc":"2026-11-28T19:19:43.450293+00:00","finished_at_utc":"2026-11-28T19:19:43.458391+00:00","elapsed_since_start_s":3.2475},{"request_id":"request-0008","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":8.399699989240617,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:43.668646+00:00","finished_at":"2026-11-28T19:19:43.677086+00:00","started_at_utc":"2026-11-28T19:19:43.668626+00:00","finished_at_utc":"2026-11-28T19:19:43.677163+00:00","elapsed_since_start_s":3.4659},{"request_id":"request-0009","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":8.937500009778887,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:43.885742+00:00","finished_at":"2026-11-28T19:19:43.894717+00:00","started_at_utc":"2026-11-28T19:19:43.885718+00:00","finished_at_utc":"2026-11-28T19:19:43.894792+00:00","elapsed_since_start_s":3.683},{"request_id":"request-0010","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":12.542599986772984,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:44.101302+00:00","finished_at":"2026-11-28T19:19:44.113890+00:00","started_at_utc":"2026-11-28T19:19:44.101277+00:00","finished_at_utc":"2026-11-28T19:19:44.113973+00:00","elapsed_since_start_s":3.8985},{"request_id":"request-0011","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":512.6443000044674,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:44.318943+00:00","finished_at":"2026-11-28T19:19:44.831624+00:00","started_at_utc":"2026-11-28T19:19:44.318915+00:00","finished_at_utc":"2026-11-28T19:19:44.831694+00:00","elapsed_since_start_s":4.1162},{"request_id":"request-0012","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":514.1155999735929,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:45.032933+00:00","finished_at":"2026-11-28T19:19:45.547080+00:00","started_at_utc":"2026-11-28T19:19:45.032912+00:00","finished_at_utc":"2026-11-28T19:19:45.547141+00:00","elapsed_since_start_s":4.8302},{"request_id":"request-0013","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":537.305900012143,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:45.747995+00:00","finished_at":"2026-11-28T19:19:46.285351+00:00","started_at_utc":"2026-11-28T19:19:45.747973+00:00","finished_at_utc":"2026-11-28T19:19:46.285443+00:00","elapsed_since_start_s":5.5452},{"request_id":"request-0014","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":518.6341000371613,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:46.497494+00:00","finished_at":"2026-11-28T19:19:47.016184+00:00","started_at_utc":"2026-11-28T19:19:46.497471+00:00","finished_at_utc":"2026-11-28T19:19:47.016283+00:00","elapsed_since_start_s":6.2947},{"request_id":"request-0015","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":506.1709000146948,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:47.216378+00:00","finished_at":"2026-11-28T19:19:47.722586+00:00","started_at_utc":"2026-11-28T19:19:47.216355+00:00","finished_at_utc":"2026-11-28T19:19:47.722656+00:00","elapsed_since_start_s":7.0136},{"request_id":"request-0016","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":545.5426000407897,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:47.931516+00:00","finished_at":"2026-11-28T19:19:48.477099+00:00","started_at_utc":"2026-11-28T19:19:47.931494+00:00","finished_at_utc":"2026-11-28T19:19:48.477237+00:00","elapsed_since_start_s":7.7287},{"request_id":"request-0017","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":500.38690003566444,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:48.680506+00:00","finished_at":"2026-11-28T19:19:49.180929+00:00","started_at_utc":"2026-11-28T19:19:48.680478+00:00","finished_at_utc":"2026-11-28T19:19:49.180994+00:00","elapsed_since_start_s":8.4777},{"request_id":"request-0018","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":538.3853000239469,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:49.396308+00:00","finished_at":"2026-11-28T19:19:49.934743+00:00","started_at_utc":"2026-11-28T19:19:49.396270+00:00","finished_at_utc":"2026-11-28T19:19:49.934845+00:00","elapsed_since_start_s":9.1935},{"request_id":"request-0019","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":501.9642999977805,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:50.144219+00:00","finished_at":"2026-11-28T19:19:50.646222+00:00","started_at_utc":"2026-11-28T19:19:50.144196+00:00","finished_at_utc":"2026-11-28T19:19:50.646294+00:00","elapsed_since_start_s":9.9414},{"request_id":"request-0020","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":503.95310000749305,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:50.861236+00:00","finished_at":"2026-11-28T19:19:51.365237+00:00","started_at_utc":"2026-11-28T19:19:50.861212+00:00","finished_at_utc":"2026-11-28T19:19:51.365319+00:00","elapsed_since_start_s":10.6585},{"request_id":"request-0021","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":496.3051999802701,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:51.578767+00:00","finished_at":"2026-11-28T19:19:52.075115+00:00","started_at_utc":"2026-11-28T19:19:51.578749+00:00","finished_at_utc":"2026-11-28T19:19:52.075197+00:00","elapsed_since_start_s":11.376},{"request_id":"request-0022","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":1037.7806999604218,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:52.289627+00:00","finished_at":"2026-11-28T19:19:53.327445+00:00","started_at_utc":"2026-11-28T19:19:52.289604+00:00","finished_at_utc":"2026-11-28T19:19:53.327517+00:00","elapsed_since_start_s":12.0869},{"request_id":"request-0023","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":19.090699963271618,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:53.528384+00:00","finished_at":"2026-11-28T19:19:53.547508+00:00","started_at_utc":"2026-11-28T19:19:53.528367+00:00","finished_at_utc":"2026-11-28T19:19:53.547607+00:00","elapsed_since_start_s":13.3256},{"request_id":"request-0024","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":19.55989998532459,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:53.758041+00:00","finished_at":"2026-11-28T19:19:53.777641+00:00","started_at_utc":"2026-11-28T19:19:53.758019+00:00","finished_at_utc":"2026-11-28T19:19:53.777715+00:00","elapsed_since_start_s":13.5552},{"request_id":"request-0025","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":6.0600999859161675,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:53.992438+00:00","finished_at":"2026-11-28T19:19:53.998530+00:00","started_at_utc":"2026-11-28T19:19:53.992419+00:00","finished_at_utc":"2026-11-28T19:19:53.998591+00:00","elapsed_since_start_s":13.7897},{"request_id":"request-0026","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":7.092099986039102,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:54.208131+00:00","finished_at":"2026-11-28T19:19:54.215264+00:00","started_at_utc":"2026-11-28T19:19:54.208108+00:00","finished_at_utc":"2026-11-28T19:19:54.215346+00:00","elapsed_since_start_s":14.0054},{"request_id":"request-0027","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":7.261600054334849,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:54.424333+00:00","finished_at":"2026-11-28T19:19:54.431635+00:00","started_at_utc":"2026-11-28T19:19:54.424307+00:00","finished_at_utc":"2026-11-28T19:19:54.431702+00:00","elapsed_since_start_s":14.2216},{"request_id":"request-0028","input_value":10,"expected_result":20,"observed_result":20,"http_status":200,"success":true,"latency_ms":6.097500037867576,"error":null,"timed_out":false,"started_at":"2026-11-28T19:19:54.641124+00:00","finished_at":"2026-11-28T19:19:54.647258+00:00","started_at_utc":"2026-11-28T19:19:54.641104+00:00","finished_at_utc":"2026-11-28T19:19:54.647327+00:00","elapsed_since_start_s":14.4384}]},"scenario.json":{"actions":[{"duration_seconds":8,"id":"delay-server","parameters":{"jitter_ms":25,"latency_ms":250},"start_after_seconds":2,"target":"api-server","type":"latency"}],"description":"Add bounded latency to the local server during the sample workload.","expected_outcomes":["Requests remain successful while observed response time increases.","The server returns to its baseline health state after cleanup."],"safety":{"cleanup_required":true,"max_total_duration_seconds":30,"scope":"local_docker_only"},"scenario_id":"server-latency-demo","schema_version":"1.0","targets":[{"name":"api-server","service":"server"}]},"events.jsonl":[{"action_count":1,"description":"Add bounded latency to the local server during the sample workload.","dry_run":false,"event_type":"run_started","run_id":"server-latency-demo-20261128T191941Z-f015ed33","scenario_id":"server-latency-demo","sequence":1,"timestamp_utc":"2026-11-28T19:19:41.913832+00:00"},{"action_id":"delay-server","event_type":"fault_apply_started","fault_type":"latency","observed_offset_seconds":2.0004836000152864,"parameters":{"jitter_ms":25,"latency_ms":250},"planned_offset_seconds":2.0,"run_id":"server-latency-demo-20261128T191941Z-f015ed33","scenario_id":"server-latency-demo","sequence":2,"service":"server","target":"api-server","timestamp_utc":"2026-11-28T19:19:43.914321+00:00"},{"action_id":"delay-server","event_type":"fault_applied","fault_type":"latency","observed_offset_seconds":2.365376900008414,"planned_offset_seconds":2.0,"run_id":"server-latency-demo-20261128T191941Z-f015ed33","scenario_id":"server-latency-demo","sequence":3,"service":"server","target":"api-server","timestamp_utc":"2026-11-28T19:19:44.279205+00:00"},{"action_id":"delay-server","event_type":"fault_cleanup_started","fault_type":"latency","run_id":"server-latency-demo-20261128T191941Z-f015ed33","scenario_id":"server-latency-demo","sequence":4,"service":"server","target":"api-server","timestamp_utc":"2026-11-28T19:19:52.279607+00:00"},{"action_id":"delay-server","event_type":"fault_cleaned","fault_type":"latency","observed_offset_seconds":10.890309700043872,"planned_offset_seconds":10.0,"run_id":"server-latency-demo-20261128T191941Z-f015ed33","scenario_id":"server-latency-demo","sequence":5,"service":"server","target":"api-server","timestamp_utc":"2026-11-28T19:19:52.804126+00:00"},{"event_type":"run_completed","run_id":"server-latency-demo-20261128T191941Z-f015ed33","scenario_id":"server-latency-demo","sequence":6,"status":"passed","summary":"summary.json","timestamp_utc":"2026-11-28T19:19:52.806855+00:00"}]}</script>
+<script id="example-comparison" type="application/json">{"original_run_id":"server-latency-demo-20261128T191941Z-f015ed33","replay_run_id":"server-latency-demo-20261128T191955Z-c39e2a07","scenario_id":"server-latency-demo","outcome_comparison":{"original_requests":29,"replay_requests":30,"compared_requests":29,"original_failures":0,"replay_failures":0,"matching_outcomes":29,"outcome_match_rate":100.0,"unmatched_original_requests":[],"unmatched_replay_requests":["request-0029"]},"original_phases":{"before":{"requests":11,"successes":11,"failures":0,"median_latency_ms":8.36,"mean_latency_ms":10.84},"during":{"requests":12,"successes":12,"failures":0,"median_latency_ms":513.38,"mean_latency_ms":559.43},"after":{"requests":6,"successes":6,"failures":0,"median_latency_ms":7.18,"mean_latency_ms":10.86}},"replay_phases":{"before":{"requests":11,"successes":11,"failures":0,"median_latency_ms":8.71,"mean_latency_ms":11.3},"during":{"requests":12,"successes":12,"failures":0,"median_latency_ms":519.72,"mean_latency_ms":560.95},"after":{"requests":7,"successes":7,"failures":0,"median_latency_ms":17.89,"mean_latency_ms":15.63}},"timing_comparison":{"original_start_drift_seconds":0.36537690000841394,"replay_start_drift_seconds":0.2727772000362165,"start_drift_difference_seconds":-0.0926},"during_fault_median_difference_pct":1.23}</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const fmt = (n, digits = 0) => Number.isFinite(n) ? n.toLocaleString("en-US", {maximumFractionDigits: digits}) : "—";
+const unit = (n, suffix, digits) => Number.isFinite(n) ? fmt(n, digits) + suffix : "—";
+const time = value => typeof value === "string" ? Date.parse(value) : NaN;
+const validId = value => typeof value === "string" && value.length > 0;
+const filesRead = ["summary.json","observations.json","events.jsonl","scenario.json","replay_metadata.json"];
+function node(tag, text, cls) {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (cls) element.className = cls;
+  return element;
+}
+function section(parent, title) {
+  const block = node("section", null, "panel");
+  const head = node("div", null, "panelhead");
+  head.append(node("h2", title)); block.append(head); parent.append(block);
+  return block;
+}
+function cards(parent, values) {
+  const grid = node("div", null, "metrics");
+  for (const [label,value] of values) {
+    const entry = node("div", null, "metric");
+    entry.append(node("small",label), node("b",value)); grid.append(entry);
+  }
+  parent.append(grid);
+}
+function table(parent, headings, rows) {
+  const wrap = node("div",null,"scroll"), t = node("table"), head = t.createTHead().insertRow();
+  for (const name of headings) { const th = node("th",name); th.scope="col"; head.append(th); }
+  const body = t.createTBody();
+  for (const values of rows) {
+    const tr = body.insertRow();
+    for (const value of values) tr.insertCell().textContent = value ?? "—";
+  }
+  wrap.append(t); parent.append(wrap);
+}
+function eventsFrom(text) {
+  return text.trim().split(/\r?\n/).filter(Boolean).map((line,i) => {
+    try {return JSON.parse(line);} catch {throw Error("Invalid JSON on event log line " + (i+1));}
+  });
+}
+function validateRun(bundle) {
+  const summary = bundle["summary.json"], obs = bundle["observations.json"];
+  if (!validId(summary?.run_id) || !validId(summary?.scenario_id) || !Array.isArray(summary.actions))
+    throw Error("Open the folder for one experiment. It needs a summary.json with the run ID, scenario ID, and list of actions.");
+  const readingsMissing = obs === undefined && summary.status === "failed";
+  if (!readingsMissing && !Array.isArray(obs?.observations)) throw Error("Look for observations.json in the run folder. It should contain the list of HTTP requests.");
+  if (!readingsMissing && obs.run_id !== summary.run_id) throw Error("The observations and summary belong to different runs.");
+  const observations = readingsMissing ? [] : obs.observations;
+  if (observations.some(r => !r || !validId(r.request_id) || typeof r.success !== "boolean"))
+    throw Error("A request is missing its ID or recorded outcome.");
+  const events = bundle["events.jsonl"] ?? [];
+  if (!Array.isArray(events) || events.some(e => e?.run_id !== summary.run_id || !validId(e.event_type)))
+    throw Error("The event log is invalid or belongs to a different run.");
+  if (bundle["scenario.json"] && bundle["scenario.json"].scenario_id !== summary.scenario_id)
+    throw Error("The scenario and summary IDs differ.");
+  if (bundle["replay_metadata.json"] && bundle["replay_metadata.json"].replay_run_id !== summary.run_id)
+    throw Error("The replay metadata belongs to a different run.");
+  return {summary, observations, readingsMissing, events, scenario:bundle["scenario.json"], replay:bundle["replay_metadata.json"]};
+}
+function timeline(parent, run) {
+  const panel=section(parent,"Request timeline");
+  const points=run.observations.map(row=>[time(row.finished_at_utc),row]).filter(([t])=>Number.isFinite(t));
+  if (!points.length) {panel.append(node("p","No timestamped requests were recorded.","sub"));return panel;}
+  const ends = new Map(), windows=[];
+  for (const event of run.events) {
+    const when = time(event.timestamp_utc);
+    if (!Number.isFinite(when)) continue;
+    if (event.event_type === "fault_applied") ends.set(event.action_id,when);
+    if (event.event_type === "fault_cleanup_started" && ends.has(event.action_id)) {
+      windows.push([ends.get(event.action_id),when]); ends.delete(event.action_id);
+    }
+  }
+  const allTimes=points.map(p=>p[0]).concat(windows.flat());
+  const start=time(run.summary.started_at);
+  const origin=Number.isFinite(start)?start:points[0][0];
+  const lo=allTimes.reduce((a,b)=>Math.min(a,b),origin), hi=allTimes.reduce((a,b)=>Math.max(a,b),lo+1);
+  const maxMs=Math.max(1,points.reduce((a,[,r])=>r.success && Number.isFinite(r.latency_ms)?Math.max(a,r.latency_ms):a,0));
+  const width=Math.min(920,Math.max(245,document.documentElement.clientWidth-72));
+  const right=width-26, left=54;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 "+width+" 225");svg.setAttribute("class","plot");svg.setAttribute("role","img");
+  svg.setAttribute("aria-label","Successful HTTP response times and failed requests across the run. See the records below for individual values.");
+  function draw(tag,attrs,label){
+    const e=document.createElementNS(svg.namespaceURI,tag);
+    for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,String(v));
+    if(label!=null)e.textContent=label; svg.append(e); return e;
+  }
+  const x=t=>left+(right-left)*(t-lo)/(hi-lo), y=v=>158-125*v/maxMs;
+  for(const [a,b] of windows)draw("rect",{x:x(a),y:19,width:Math.max(1,x(b)-x(a)),height:169,fill:"#f6ddb0"});
+  for(let i=0;i<4;i++){
+    const n=maxMs*i/3; draw("line",{x1:left,x2:right,y1:y(n),y2:y(n),stroke:"#d4dfde"});
+    draw("text",{x:46,y:y(n)+4,"text-anchor":"end"},fmt(n,1));
+  }
+  draw("text",{x:54,y:14},"Response time (ms)");
+  for(let i=0;i<5;i++){
+    const t=lo+(hi-lo)*i/4;
+    draw("text",{x:x(t),y:205,"text-anchor":"middle"},fmt((t-origin)/1000,2));
+  }
+  draw("text",{x:(left+right)/2,y:222,"text-anchor":"middle"},"Seconds from controller start");
+  for(const [t,row] of points){
+    if(row.success && !Number.isFinite(row.latency_ms))continue;
+    const xx=x(t);
+    const mark=row.success?draw("circle",{cx:xx,cy:y(row.latency_ms),r:4.1,fill:"#00685d"}):
+        draw("path",{d:"M "+(xx-4)+" 174 l 8 8 m -8 0 l 8 -8",stroke:"#ae3e32","stroke-width":2,fill:"none"});
+    const title=document.createElementNS(svg.namespaceURI,"title");
+    title.textContent=row.request_id+" · "+(row.success?unit(row.latency_ms," ms",2):"Failed");mark.append(title);
+  }
+  const legend=node("p",null,"legend");
+  legend.append(node("b","● Success"),"　",node("b","× Failure","failure"));
+  if(windows.length)legend.append("　",node("b",run.summary.dry_run?"▧ Simulated fault interval":"▧ Fault active until cleanup started","window"));
+  panel.append(svg,legend);
+  if (ends.size) panel.append(node("p","Some fault events have no recorded cleanup start. Only complete windows are shaded.","sub"));
+  return panel;
+}
+function requestStats(rows) {
+  const latencies=rows.filter(r=>r.success && Number.isFinite(r.latency_ms)).map(r=>r.latency_ms).sort((a,b)=>a-b);
+  const n=latencies.length, successes=rows.filter(r=>r.success).length;
+  const knownTimeouts=rows.every(r=>r.success || typeof r.timed_out==="boolean");
+  return {count:rows.length, successes, failures:rows.length-successes,
+    timeouts:knownTimeouts?rows.filter(r=>r.timed_out===true).length:null,
+    median:n?(latencies[Math.floor((n-1)/2)]+latencies[Math.floor(n/2)])/2:null,
+    mean:n?latencies.reduce((sum,v)=>sum+v,0)/n:null};
+}
+function showImpact(area,run) {
+  const impact=section(area,"Observed fault impact");
+  const scenarioActions=run.scenario?.actions ?? [];
+  for(const action of scenarioActions){
+    const p=action.parameters;
+    const descriptions={latency:"Network delay of "+p.latency_ms+" ms"+(p.jitter_ms?" with "+p.jitter_ms+" ms jitter":""),
+      packet_loss:p.loss_percent+"% network packet loss",disconnect:"Disconnect the server from its Docker network",
+      process_failure:"Stop the server process"};
+    impact.append(node("p","Configured: "+(descriptions[action.type]??action.type)+" for "+action.duration_seconds+" s."));
+  }
+  if(scenarioActions.some(a=>a.type==="packet_loss")){
+    impact.append(node("p","The loss percentage applies to packets. TCP can retry a lost packet and still complete the HTTP request.","sub"));
+  }
+  if(run.summary.actions.length!==1 || run.readingsMissing || !Number.isFinite(time(run.summary.started_at))){
+    impact.append(node("p","Phase and recovery measurements need a single completed fault and timestamped requests.","sub"));return;
+  }
+  const action=run.summary.actions[0], base=time(run.summary.started_at);
+  if(!Number.isFinite(action.observed_start_seconds)||!Number.isFinite(action.observed_end_seconds)){
+    impact.append(node("p","This run has no recorded fault start or cleanup end.","sub"));return;
+  }
+  const start=base+action.observed_start_seconds*1000, end=base+action.observed_end_seconds*1000;
+  const groups=[[],[],[]];let unclassified=0;
+  for(const row of run.observations){
+    const when=time(row.started_at_utc);
+    if(Number.isFinite(when))groups[when<start?0:when<end?1:2].push(row);
+    else unclassified++;
+  }
+  const phases=groups.map(requestStats), during=phases[1], after=phases[2];
+  impact.append(node("p",during.count?"During the fault and cleanup, "+during.failures+" of "+during.count+" HTTP requests failed. Timeouts: "+fmt(during.timeouts)+".":"No HTTP requests started during the fault and cleanup."));
+  let recovery="No requests started after cleanup. Application recovery is unmeasured.";
+  if(after.count)recovery=after.successes===after.count?"All "+after.count+" requests after cleanup succeeded.":after.successes+" of "+after.count+" requests after cleanup succeeded.";
+  impact.append(node("p","Application recovery: "+recovery));
+  const phaseTable=section(area,"Before / During fault / After fault");
+  phaseTable.append(node("p","Requests are grouped by start time. As in the recorder, the middle phase includes cleanup. Chart shading ends when cleanup starts. Latency here uses successful responses.","sub"));
+  table(phaseTable,["Phase","Requests","Successes","Failures","Timeouts","Median latency","Mean latency"],
+    phases.map((p,i)=>[["Before","During fault and cleanup","After cleanup"][i],p.count,p.successes,p.failures,fmt(p.timeouts),unit(p.median," ms",2),unit(p.mean," ms",2)]));
+  if(unclassified)phaseTable.append(node("p",unclassified+" requests have no start timestamp and appear only in the totals.","sub"));
+}
+let redrawTimeline=null;
+window.addEventListener("resize",()=>{if(redrawTimeline)redrawTimeline();});
+function showRun(bundle,example=false) {
+  const run=validateRun(bundle), {summary:s,observations:rows}=run;
+  const area=document.createDocumentFragment();
+  const successes=rows.filter(row=>row.success).length;
+  const stats=requestStats(rows);
+  const count = n => run.readingsMissing ? "—" : fmt(n);
+  cards(area,[["Requests recorded",count(rows.length)],["Successful",count(successes)],["Failed",count(rows.length-successes)],
+    ["Timeouts",run.readingsMissing?"—":fmt(stats.timeouts)],
+    ["Mean successful response",unit(stats.mean," ms",2)],["Median successful response",unit(stats.median," ms",2)]]);
+  let plot=timeline(area,run);
+  showImpact(area,run);
+  if (example) {
+    const compareButton=node("button","View example replay comparison");
+    compareButton.onclick=()=>showReport(JSON.parse(el("example-comparison").textContent));
+    area.append(compareButton);
+  }
+  const actions=section(area,"Fault schedule");
+  if (!s.actions.length) actions.append(node("p","The controller recorded no completed actions.","sub"));
+  else {
+    const settings=new Map((run.scenario?.actions || []).map(a=>[a.id,a.parameters]));
+    table(actions,["Action","Fault settings","Planned start","Actual start","Difference from plan","Cleanup"],s.actions.map(a=>[
+      a.action_id,settings.has(a.action_id)?Object.entries(settings.get(a.action_id)).map(([k,v])=>k+"="+v).join(", "):a.fault_type,
+      unit(a.planned_start_seconds," s",3),unit(a.observed_start_seconds," s",3),unit(a.start_drift_seconds," s",3),
+      s.dry_run?"Simulated":a.cleanup_verified===true?"Verified":a.cleanup_verified===false?"Failed":"Unknown"]));
+    if (s.actions.some(a=>Number.isFinite(a.dispatch_seconds))) {
+      const timing = node("details");
+      timing.append(node("summary", "Controller timing details"));
+      table(timing, ["Action","Dispatched at","Time to apply","Cleanup started at","Time to clean up","Cleanup ended at"],
+        s.actions.map(a=>[a.action_id, unit(a.dispatch_seconds," s",3), unit(a.apply_overhead_seconds," s",3),
+          unit(a.cleanup_started_seconds," s",3), unit(a.cleanup_overhead_seconds," s",3), unit(a.observed_end_seconds," s",3)]));
+      actions.append(timing);
+    }
+  }
+  if(s.error) actions.append(node("p",s.error,"warning"));
+  for (const [label, errors] of [["Cleanup",s.cleanup_errors],["Event log",s.logging_errors]]) {
+    if (Array.isArray(errors)) {
+      for (const error of errors) actions.append(node("p",label+" · "+error,"warning"));
+    }
+  }
+  if(run.replay) actions.append(node("p","Replayed from "+ run.replay.original_run_id,"sub"));
+  if(run.events.length){
+    const details=node("details");
+    details.append(node("summary","Controller events (" + run.events.length + ")"));
+    table(details,["Sequence","Time (UTC)","Event","Action"],run.events.map(e=>
+      [e.sequence,e.timestamp_utc,e.event_type,e.action_id || "—"]));
+    actions.append(details);
+  }
+  const records=section(area,"Request records");
+  const filter=node("select");filter.setAttribute("aria-label","Filter requests");
+  for(const label of ["All requests","Failures only"]){filter.append(node("option",label));}
+  records.firstChild.append(filter);
+  const list=node("div");records.append(list);
+  function renderRows(){
+    list.replaceChildren();
+    if(run.readingsMissing){
+      filter.disabled=true;
+      list.append(node("p","This run failed. The folder contains the controller summary, but no saved HTTP requests.","sub"));
+      return;
+    }
+    const visible=filter.selectedIndex?rows.filter(r=>!r.success):rows;
+    if(!visible.length){list.append(node("p",rows.length?"Every recorded request succeeded.":"This run recorded no HTTP requests.","sub"));return;}
+    table(list,["Request","Finished (UTC)","Outcome","HTTP status","Response time","Error"],visible.map(r=>[
+      r.request_id,r.finished_at_utc??"—",r.success?"Success":r.timed_out===true?"Timeout":"Failed",r.http_status??"—",unit(r.latency_ms," ms",2),r.error || "—"]));
+  }
+  filter.onchange=renderRows;renderRows();
+  const mode=s.dry_run===true?"Dry run (simulated faults)":s.dry_run===false?"Recorded in Docker":"Saved run";
+  finish(example?"Example run":"Run overview",mode+" · "+s.scenario_id+" · Controller "+s.status+" · "+s.run_id,area);
+  redrawTimeline=()=>{
+    const replacement=timeline(document.createDocumentFragment(),run);
+    plot.replaceWith(replacement);plot=replacement;
+  };
+}
+function showReport(doc) {
+  const area=document.createDocumentFragment();
+  if(Array.isArray(doc?.trials) && Number.isInteger(doc.trial_count) && doc.summary && "overall_outcome_agreement_pct" in doc.summary){
+    const s=doc.summary;
+    cards(area,[["Trial pairs",fmt(doc.trial_count)],["Requests compared",fmt(s.total_compared_requests)],["Outcome agreement",unit(s.overall_outcome_agreement_pct,"%",2)],["Request coverage",unit(s.overall_request_coverage_pct,"%",2)]]);
+    const sectionEl=section(area,"Original and replay trials");
+    table(sectionEl,["Original run","Replay run","Requests compared","Agreement","Coverage","Fault latency difference"],doc.trials.map(t=>[
+      t.original_run_id,t.replay_run_id,fmt(t.compared_requests),unit(t.outcome_match_rate,"%",2),unit(t.request_coverage_pct,"%",2),unit(t.during_fault_median_difference_pct,"%",2)]));
+    finish("Reproducibility report","Each row compares one original run with its replay.",area);
+  }else if(validId(doc?.original_run_id) && validId(doc?.replay_run_id) && doc.outcome_comparison){
+    const o=doc.outcome_comparison;
+    cards(area,[["Original requests",fmt(o.original_requests)],["Replay requests",fmt(o.replay_requests)],["Matched by ID",fmt(o.compared_requests)],["Same outcome among matches",unit(o.outcome_match_rate,"%",2)]]);
+    const larger=Math.max(o.original_requests,o.replay_requests);
+    const sectionEl=section(area,"Original and replay");
+    table(sectionEl,["Measurement","Original","Replay"],[
+      ["Run ID",doc.original_run_id,doc.replay_run_id],["Failed requests",fmt(o.original_failures),fmt(o.replay_failures)],
+      ["Actual start minus planned start",unit(doc.timing_comparison?.original_start_drift_seconds," s",3),unit(doc.timing_comparison?.replay_start_drift_seconds," s",3)],
+      ...["before","during","after"].map(phase=>["Median response time · "+phase,unit(doc.original_phases?.[phase]?.median_latency_ms," ms",2),unit(doc.replay_phases?.[phase]?.median_latency_ms," ms",2)])]);
+    sectionEl.append(node("p","Request coverage: "+unit(larger?100*o.compared_requests/larger:null,"%",2)
+      +" (matched IDs divided by the larger request count). Difference in start timing error, replay minus original: "
+      +unit(doc.timing_comparison?.start_drift_difference_seconds," s",3)+".","sub"));
+    finish("Replay comparison",doc.scenario_id+" · Requests are paired by ID. Only pairs count toward outcome agreement.",area);
+  }else throw Error("Choose a comparison or aggregate report. To open an experiment instead, use Open run folder.");
+}
+function finish(title,description,area){
+  redrawTimeline=null;
+  el("heading").textContent=title;el("identity").textContent=description;
+  el("content").replaceChildren(area);el("error").textContent="";
+}
+let pending=0;
+async function loadSelection(picker,read){
+  const files=Array.from(picker.files); picker.value="";
+  if(!files.length)return;
+  const token=++pending;
+  try {const render=await read(files); if(token===pending)render();}
+  catch(error){if(token===pending)el("error").textContent=error.message;}
+}
+el("open-run").onclick=()=>el("run-picker").click();
+el("open-report").onclick=()=>el("report-picker").click();
+el("run-picker").onchange=event=>loadSelection(event.target,async files=>{
+  const bundle={};
+  for(const file of files){
+    if(!filesRead.includes(file.name) || (file.webkitRelativePath && file.webkitRelativePath.split("/").length!==2))continue;
+    const raw=await file.text();
+    try{bundle[file.name]=file.name==="events.jsonl"?eventsFrom(raw):JSON.parse(raw);}
+    catch(error){throw Error("Cannot read "+file.name+". "+error.message);}
+  }
+  return ()=>showRun(bundle);
+});
+el("report-picker").onchange=event=>loadSelection(event.target,async files=>{
+  const doc=JSON.parse(await files[0].text());return ()=>showReport(doc);
+});
+function example(){pending++;showRun(JSON.parse(el("example").textContent),true);}
+el("example-button").onclick=example;
+example();
+</script>
+<!-- local controls script -->
+</body></html>

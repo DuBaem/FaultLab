@@ -16,6 +16,7 @@ def replay_experiment(
     original_run_dir,
     results_dir=Path("results/experiments"),
     dry_run=False,
+    on_event=None,
 ):
     """
     Replay a recorded FaultLab experiment.
@@ -100,6 +101,8 @@ def replay_experiment(
             request_timeout=workload_config["request_timeout"],
             recovery_seconds=workload_config["recovery_seconds"],
             observation_duration=workload_config.get("observation_duration"),
+            collect_all_requests=workload_config.get("collect_all_requests", False),
+            on_event=on_event,
             results_dir=results_dir,
             dry_run=dry_run,
         )
@@ -119,6 +122,7 @@ def replay_experiment(
             executor=executor,
             results_dir=results_dir,
             time_scale=0 if dry_run else 1,
+            on_event=on_event,
         )
 
     replay_run_dir = results_dir / replay_summary["run_id"]

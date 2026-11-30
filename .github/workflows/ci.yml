@@ -32,6 +32,9 @@ jobs:
           tests/test_docker_cli.py
           tests/test_fault_adapters.py
           tests/test_controller.py
+          tests/test_dashboard.py
+          recording/test_experiment_runner.py
+          recording/test_replay.py
           -v
 
   docker-smoke:

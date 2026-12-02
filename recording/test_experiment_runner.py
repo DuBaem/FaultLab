@@ -71,6 +71,10 @@ class TestExperimentRunner(unittest.TestCase):
 
             self.assertGreater(result["request_count"], 0)
             self.assertLess(result["request_count"], 100)
+            timing_file = Path(result["workload_config_path"]).with_name("measurement_timing.json")
+            timing = json.loads(timing_file.read_text(encoding="utf-8"))
+            self.assertGreaterEqual(timing["experiment_seconds"], 0.09)
+            self.assertGreaterEqual(timing["observations_and_config_save_ms"], 0)
 
             config = json.loads(
                 Path(result["workload_config_path"]).read_text(

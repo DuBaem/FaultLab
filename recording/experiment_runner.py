@@ -144,6 +144,7 @@ def run_experiment(
 
         run_dir = results_dir / summary["run_id"]
 
+        save_start = time.perf_counter()
         observation_path = save_observations(
             run_dir,
             observations,
@@ -167,6 +168,11 @@ def run_experiment(
             json.dumps(workload_config, indent=2),
             encoding="utf-8",
         )
+        saved_at = time.perf_counter()
+        (run_dir / "measurement_timing.json").write_text(json.dumps({
+            "experiment_seconds": round(saved_at - experiment_start, 4),
+            "observations_and_config_save_ms": round((saved_at - save_start) * 1000, 3),
+        }, indent=2), encoding="utf-8")
 
         return {
             "summary": summary,

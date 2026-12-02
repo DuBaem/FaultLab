@@ -4,8 +4,11 @@ import math
 import os
 import re
 import threading
+import time
+from datetime import datetime
 from pathlib import Path
 
+import requests
 from flask import Flask, abort, jsonify, request, send_file
 
 import reset
@@ -81,12 +84,43 @@ def prepare_server():
 
 def bundle(folder):
     data = {name: read(folder / name) for name in
-            ("summary.json", "scenario.json", "observations.json", "replay_metadata.json", "workload_config.json")
+            ("summary.json", "scenario.json", "observations.json", "replay_metadata.json", "workload_config.json", "measurement_timing.json")
             if (folder / name).is_file()}
     events = folder / "events.jsonl"
     if events.is_file():
         data["events.jsonl"] = [json.loads(line) for line in events.read_text(encoding="utf-8").splitlines() if line]
     return data
+
+
+def journal_entry(folder):
+    data = bundle(folder)
+    summary = data["summary.json"]
+    if summary["run_id"] != folder.name:
+        raise ValueError("Run ID differs from its folder")
+    if datetime.fromisoformat(summary["started_at"]).utcoffset() is None:
+        raise ValueError("Run start time needs a time zone")
+    events = data.get("events.jsonl")
+    if events is not None and any(event["run_id"] != folder.name for event in events):
+        raise ValueError("Event log belongs to another run")
+    requests_record = data.get("observations.json")
+    if requests_record is not None and requests_record.get("run_id") != folder.name:
+        raise ValueError("Observation IDs differ")
+    rows = requests_record["observations"] if requests_record is not None else None
+    timeout_count = None
+    if rows is not None and all(r["success"] or isinstance(r.get("timed_out"), bool) for r in rows):
+        timeout_count = sum(r.get("timed_out") is True for r in rows)
+    live_events = events is not None and summary.get("dry_run") is False
+    actions = summary["actions"]
+    cleaned = (bool(actions) and len(actions) == summary.get("actions_requested", len(actions))
+               and not summary.get("cleanup_errors") and all(a.get("cleanup_verified") is True for a in actions))
+    return dict(run_id=folder.name, fault=summary["scenario_id"].removeprefix("dashboard-"),
+                started=summary["started_at"], status=summary["status"],
+                replay_of=data.get("replay_metadata.json", {}).get("original_run_id"),
+                confirmed=sum(e["event_type"] == "fault_applied" for e in events) if live_events else None,
+                requests=len(rows) if rows is not None else None,
+                failures=sum(not r["success"] for r in rows) if rows is not None else None,
+                timeouts=timeout_count, cleanup=cleaned and summary.get("dry_run") is False,
+                timing=data.get("measurement_timing.json"), files=list(data))
 
 
 def check_replay(folder):
@@ -183,7 +217,37 @@ def create_app(results=None):
     def index():
         html = (ROOT / "dashboard/index.html").read_text(encoding="utf-8")
         html = html.replace("<!-- local controls panel -->", (ROOT / "dashboard/controls.html").read_text(encoding="utf-8"))
-        return html.replace("<!-- local controls script -->", '<script src="/controls.js"></script>')
+        html = html.replace("<!-- local styles -->", '<link rel="stylesheet" href="/workspace.css">')
+        return html.replace("<!-- local controls script -->", '<script src="/journal.js"></script><script src="/controls.js"></script>')
+
+    @app.get("/workspace.css")
+    def styles():
+        return send_file(ROOT / "dashboard/workspace.css")
+
+    @app.get("/journal.js")
+    def journal_script():
+        return send_file(ROOT / "dashboard/journal.js")
+
+    @app.get("/api/journal")
+    def journal():
+        entries, unreadable = [], []
+        for report in results.glob("dashboard-*/summary.json"):
+            if RUN_ID.fullmatch(report.parent.name):
+                try:
+                    entries.append(journal_entry(folder_for(report.parent.name)))
+                except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                    unreadable.append(report.parent.name)
+        return jsonify(entries=sorted(entries, key=lambda row: row["started"], reverse=True), unreadable=unreadable)
+
+    @app.get("/api/health-check")
+    def health_check():
+        start = time.perf_counter()
+        try:
+            reply = requests.get(LOCAL_URL + "/health", timeout=2, allow_redirects=False)
+            healthy = reply.status_code == 200 and reply.json().get("status") == "healthy"
+        except (requests.RequestException, ValueError, AttributeError):
+            healthy = False
+        return jsonify(healthy=healthy, elapsed_ms=round((time.perf_counter()-start)*1000, 1))
 
     @app.get("/controls.js")
     def script():
